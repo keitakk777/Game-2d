@@ -2,7 +2,9 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="screen-orientation" content="landscape" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Mạnh Phiêu Lưu Ký — Map Chợ Nổi</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -10,70 +12,69 @@
   <div id="game-wrapper">
     <canvas id="gameCanvas"></canvas>
 
-    <!-- Top HUD -->
+    <!-- Top HUD (Matched to mockup) -->
     <div id="hud" class="hidden">
       <div class="hud-left">
-        <div class="player-badge">
-          <div class="avatar-ring">
-            <img src="assets/sprites/manh_idle.png" alt="Mạnh" />
-          </div>
-          <div class="bars">
-            <div class="bar-row">
-              <span class="bar-label">MẠNH</span>
-              <span id="hp-text" class="bar-value">100 / 100</span>
-            </div>
-            <div class="bar-track hp-track">
-              <div id="hp-fill" class="bar-fill hp-fill"></div>
-            </div>
-            <div class="bar-row">
-              <span class="bar-label rage-label">NỘ</span>
-              <span id="rage-text" class="bar-value">0%</span>
-            </div>
-            <div class="bar-track rage-track">
-              <div id="rage-fill" class="bar-fill rage-fill"></div>
-            </div>
-          </div>
+        <div class="wood-bar hp-wood-bar">
+          <div id="hp-fill" class="wood-fill hp-fill"></div>
         </div>
-        <div class="stats-pill">
-          <span>🦀 Cua hạ: <strong id="crab-count">0</strong></span>
-          <span>⭐ Điểm: <strong id="score-text">0</strong></span>
+        <div class="wood-bar rage-wood-bar">
+          <div id="rage-fill" class="wood-fill rage-fill"></div>
+        </div>
+        <div id="hearts-row" class="hearts-row" aria-label="Mạng sống">
+          <span class="heart">❤️</span>
+          <span class="heart">❤️</span>
+          <span class="heart">❤️</span>
         </div>
       </div>
 
-      <!-- Boss HP Bar -->
+      <!-- Boss HP Bar (shown when Boss appears) -->
       <div id="boss-hud" class="boss-hud hidden">
         <div class="boss-name">🐟 BOSS: CÁ TRÊ KHỔNG LỒ</div>
-        <div class="boss-bar-track">
-          <div id="boss-hp-fill" class="boss-hp-fill"></div>
+        <div class="wood-bar boss-wood-bar">
+          <div id="boss-hp-fill" class="wood-fill boss-hp-fill"></div>
         </div>
       </div>
 
       <div class="hud-right">
-        <button id="btn-music" class="icon-btn" title="Bật/Tắt âm thanh (M)">
-          <img src="assets/ui/btn_music.png" alt="Âm thanh" />
+        <button id="btn-menu" class="wood-circle-btn" title="Menu / Tạm dừng (Esc)">
+          <img src="assets/ui/btn_menu.png" alt="Menu" />
         </button>
-        <button id="btn-restart-hud" class="icon-btn" title="Chơi lại (R)">
-          <img src="assets/ui/btn_again.png" alt="Chơi lại" />
+        <button id="btn-setting" class="wood-circle-btn" title="Cài đặt">
+          <img src="assets/ui/btn_setting.png" alt="Cài đặt" />
         </button>
       </div>
     </div>
 
-    <!-- Bottom Action / Control Hints -->
+    <!-- Bottom Touch / On-screen Controls (Matched to mockup) -->
     <div id="controls-bar" class="hidden">
-      <div class="key-hints">
-        <span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Di chuyển</span>
-        <span><kbd>W</kbd> / <kbd>Space</kbd> Nhảy (x2)</span>
-        <span><kbd>S</kbd>+<kbd>Space</kbd> Tụt xuống</span>
-        <span><kbd>J</kbd> / <kbd>Click</kbd> Bắn ná</span>
-        <span><kbd>K</kbd> Chiêu Nộ</span>
+      <!-- Bottom-Left D-Pad -->
+      <div class="dpad-cluster">
+        <button id="btn-up" class="tri-btn tri-up" title="Nhảy (W / Space)">
+          <img src="assets/ui/btn_move.png" alt="Nhảy" />
+        </button>
+        <div class="dpad-bottom-row">
+          <button id="btn-left" class="tri-btn tri-left" title="Trái (A / ←)">
+            <img src="assets/ui/btn_move.png" alt="Trái" />
+          </button>
+          <button id="btn-right" class="tri-btn tri-right" title="Phải (D / →)">
+            <img src="assets/ui/btn_move.png" alt="Phải" />
+          </button>
+        </div>
       </div>
-      <div class="action-buttons">
-        <button id="btn-atk" class="action-btn" title="Bắn ná (J)">
+
+      <!-- Bottom-Right Action Cluster -->
+      <div class="action-cluster">
+        <button id="btn-swap" class="action-btn btn-swap" title="Đổi kiểu đạn (Q)">
+          <img src="assets/ui/btn_swap.png" alt="Đổi đạn" />
+          <span id="swap-badge" class="mini-badge">1x</span>
+        </button>
+        <button id="btn-atk" class="action-btn btn-atk" title="Bắn ná (J)">
           <img src="assets/ui/btn_atk.png" alt="Bắn" />
         </button>
-        <button id="btn-ult" class="action-btn ult-btn locked" title="Chiêu Nộ (K)">
+        <button id="btn-ult" class="action-btn btn-ult locked" title="Chiêu Nộ (K)">
           <img src="assets/ui/btn_ult.png" alt="Chiêu Nộ" />
-          <span id="ult-badge" class="ult-badge">0%</span>
+          <span id="ult-badge" class="mini-badge">0%</span>
         </button>
       </div>
     </div>
@@ -83,12 +84,47 @@
       <div class="modal-card">
         <div class="tag">DEMO WEB 2D PLATFORMER</div>
         <h1>MẠNH PHIÊU LƯU KÝ</h1>
-        <p class="subtitle">Màn 1: <strong>Chợ Nổi Miền Tây</strong> — Đánh bại đàn Cua Càng &amp; Boss Cá Trê!</p>
+        <p class="subtitle">Màn 1: <strong>Chợ Nổi Miền Tây</strong> — Hạ đàn Cua Càng &amp; Boss Cá Trê!</p>
         <div id="loading-box">
           <div class="loading-track"><div id="loading-fill" class="loading-fill"></div></div>
           <div id="loading-text">Đang tải đồ họa... 0%</div>
         </div>
         <button id="btn-play" class="play-btn hidden">BẮT ĐẦU CHƠI ▶</button>
+      </div>
+    </div>
+
+    <!-- Pause / Menu Overlay -->
+    <div id="overlay-menu" class="overlay hidden">
+      <div class="modal-card">
+        <div class="tag">TẠM DỪNG</div>
+        <h2>MENU GAME</h2>
+        <p class="subtitle">Điểm hiện tại: <strong id="menu-score">0</strong> • Cua hạ: <strong id="menu-crabs">0</strong></p>
+        <div class="modal-actions">
+          <button id="btn-resume" class="play-btn">TIẾP TỤC ▶</button>
+          <button id="btn-restart-menu" class="play-btn secondary-btn">
+            <img src="assets/ui/btn_again.png" alt="" class="btn-inline-icon" />
+            CHƠI LẠI
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Overlay -->
+    <div id="overlay-setting" class="overlay hidden">
+      <div class="modal-card">
+        <div class="tag">CÀI ĐẶT</div>
+        <h2>ÂM THANH &amp; ĐIỀU KHIỂN</h2>
+        <div class="setting-row">
+          <span>Âm thanh hiệu ứng</span>
+          <button id="btn-toggle-sound" class="sound-pill">🔊 ĐANG BẬT</button>
+        </div>
+        <div class="controls-guide">
+          <div><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Di chuyển</div>
+          <div><kbd>W</kbd> / <kbd>Space</kbd> Nhảy đúp (x2)</div>
+          <div><kbd>S</kbd>+<kbd>Space</kbd> Tụt xuống khỏi mái</div>
+          <div><kbd>J</kbd> Bắn ná • <kbd>K</kbd> Chiêu Nộ • <kbd>Q</kbd> Đổi đạn</div>
+        </div>
+        <button id="btn-close-setting" class="play-btn">ĐÓNG</button>
       </div>
     </div>
 
@@ -102,6 +138,15 @@
           <img src="assets/ui/btn_again.png" alt="" class="btn-inline-icon" />
           CHƠI LẠI
         </button>
+      </div>
+    </div>
+
+    <!-- Portrait Rotate Prompt for Mobile -->
+    <div id="rotate-overlay">
+      <div class="rotate-card">
+        <div class="phone-icon">📱</div>
+        <h2>XOAY NGANG MÀN HÌNH</h2>
+        <p>Xoay ngang điện thoại để chơi game chuẩn nút bấm nha anh!</p>
       </div>
     </div>
   </div>

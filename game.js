@@ -13,23 +13,36 @@
   const controlsBarEl = document.getElementById('controls-bar');
   const bossHudEl = document.getElementById('boss-hud');
   const hpFillEl = document.getElementById('hp-fill');
-  const hpTextEl = document.getElementById('hp-text');
   const rageFillEl = document.getElementById('rage-fill');
-  const rageTextEl = document.getElementById('rage-text');
   const bossHpFillEl = document.getElementById('boss-hp-fill');
-  const crabCountEl = document.getElementById('crab-count');
-  const scoreTextEl = document.getElementById('score-text');
+  const heartsRowEl = document.getElementById('hearts-row');
+
+  const btnMenu = document.getElementById('btn-menu');
+  const btnSetting = document.getElementById('btn-setting');
+  const btnLeft = document.getElementById('btn-left');
+  const btnRight = document.getElementById('btn-right');
+  const btnUp = document.getElementById('btn-up');
+  const btnSwap = document.getElementById('btn-swap');
+  const swapBadge = document.getElementById('swap-badge');
+  const btnAtk = document.getElementById('btn-atk');
   const btnUlt = document.getElementById('btn-ult');
   const ultBadge = document.getElementById('ult-badge');
-  const btnAtk = document.getElementById('btn-atk');
-  const btnMusic = document.getElementById('btn-music');
-  const btnRestartHud = document.getElementById('btn-restart-hud');
 
   const overlayStart = document.getElementById('overlay-start');
   const loadingBox = document.getElementById('loading-box');
   const loadingFill = document.getElementById('loading-fill');
   const loadingText = document.getElementById('loading-text');
   const btnPlay = document.getElementById('btn-play');
+
+  const overlayMenu = document.getElementById('overlay-menu');
+  const menuScoreEl = document.getElementById('menu-score');
+  const menuCrabsEl = document.getElementById('menu-crabs');
+  const btnResume = document.getElementById('btn-resume');
+  const btnRestartMenu = document.getElementById('btn-restart-menu');
+
+  const overlaySetting = document.getElementById('overlay-setting');
+  const btnToggleSound = document.getElementById('btn-toggle-sound');
+  const btnCloseSetting = document.getElementById('btn-close-setting');
 
   const overlayEnd = document.getElementById('overlay-end');
   const endTag = document.getElementById('end-tag');
@@ -54,7 +67,8 @@
     }
     toggleMute() {
       this.muted = !this.muted;
-      btnMusic.classList.toggle('muted', this.muted);
+      btnToggleSound.classList.toggle('muted', this.muted);
+      btnToggleSound.textContent = this.muted ? '🔇 ĐÃ TẮT' : '🔊 ĐANG BẬT';
     }
     tone(freq, endFreq, dur, type = 'triangle', vol = 0.14) {
       if (this.muted || !this.ctx) return;
@@ -146,11 +160,21 @@
     { id: 'boatStern', x: 7360, y: 1140, w: 180, h: 50, oneWay: true }
   ];
 
-  // --- Input State ---
+  // --- Input State (Keyboard + Multi-touch) ---
   const keys = {};
+  const touch = { left: false, right: false };
   let jumpPressedBuffer = 0;
   let shootPressed = false;
   let ultPressed = false;
+
+  function toggleAmmoMode() {
+    if (!state.running || state.ended || state.paused) return;
+    const p = state.player;
+    p.ammoMode = p.ammoMode === 1 ? 3 : 1;
+    swapBadge.textContent = p.ammoMode === 3 ? '3x' : '1x';
+    addFloatingText(p.x, p.y - p.h - 15, p.ammoMode === 3 ? 'ĐẠN CHÙM 3 TIA!' : 'ĐẠN ĐƠN NHANH!', '#38bdf8', 24);
+    sfx.jump();
+  }
 
   window.addEventListener('keydown', (e) => {
     const code = e.code;
@@ -163,7 +187,9 @@
       }
       if (code === 'KeyJ') shootPressed = true;
       if (code === 'KeyK' || code === 'KeyU') ultPressed = true;
+      if (code === 'KeyQ') toggleAmmoMode();
       if (code === 'KeyM') sfx.toggleMute();
+      if (code === 'Escape' && state.running && !state.ended) togglePauseMenu();
       if (code === 'KeyR' && state.running) startGame();
     }
     keys[code] = true;
@@ -174,30 +200,94 @@
   });
 
   canvas.addEventListener('mousedown', (e) => {
-    if (e.button === 0 && state.running && !state.ended) {
+    if (e.button === 0 && state.running && !state.ended && !state.paused) {
       sfx.init();
       shootPressed = true;
     }
   });
 
-  btnAtk.addEventListener('click', () => {
-    if (state.running && !state.ended) {
+  // Multi-touch helper for hold buttons (Left / Right)
+  function bindHoldButton(btn, onChange) {
+    const activePointers = new Set();
+    const down = (e) => {
+      e.preventDefault();
       sfx.init();
-      shootPressed = true;
-    }
-  });
-  btnUlt.addEventListener('click', () => {
-    if (state.running && !state.ended) {
+      activePointers.add(e.pointerId);
+      btn.classList.add('pressed');
+      onChange(true);
+      try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+    };
+    const up = (e) => {
+      e.preventDefault();
+      activePointers.delete(e.pointerId);
+      if (activePointers.size === 0) {
+        btn.classList.remove('pressed');
+        onChange(false);
+      }
+    };
+    btn.addEventListener('pointerdown', down);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointercancel', up);
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  function bindTapButton(btn, onTap) {
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
       sfx.init();
-      ultPressed = true;
-    }
+      btn.classList.add('pressed');
+      onTap();
+    });
+    const clear = () => btn.classList.remove('pressed');
+    btn.addEventListener('pointerup', clear);
+    btn.addEventListener('pointercancel', clear);
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  bindHoldButton(btnLeft, (v) => { touch.left = v; });
+  bindHoldButton(btnRight, (v) => { touch.right = v; });
+  bindTapButton(btnUp, () => { jumpPressedBuffer = 0.14; });
+  bindTapButton(btnAtk, () => {
+    if (state.running && !state.ended && !state.paused) shootPressed = true;
   });
-  btnMusic.addEventListener('click', () => sfx.toggleMute());
-  btnRestartHud.addEventListener('click', () => startGame());
+  bindTapButton(btnUlt, () => {
+    if (state.running && !state.ended && !state.paused) ultPressed = true;
+  });
+  bindTapButton(btnSwap, () => toggleAmmoMode());
+
+  function togglePauseMenu(forceState) {
+    if (!state.running || state.ended) return;
+    state.paused = forceState !== undefined ? forceState : !state.paused;
+    overlaySetting.classList.add('hidden');
+    if (state.paused) {
+      menuScoreEl.textContent = state.score;
+      menuCrabsEl.textContent = state.crabsKilled;
+      overlayMenu.classList.remove('hidden');
+    } else {
+      overlayMenu.classList.add('hidden');
+    }
+  }
+
+  btnMenu.addEventListener('click', () => togglePauseMenu());
+  btnResume.addEventListener('click', () => togglePauseMenu(false));
+  btnRestartMenu.addEventListener('click', () => startGame());
+
+  btnSetting.addEventListener('click', () => {
+    if (!state.running || state.ended) return;
+    state.paused = true;
+    overlayMenu.classList.add('hidden');
+    overlaySetting.classList.remove('hidden');
+  });
+  btnCloseSetting.addEventListener('click', () => {
+    overlaySetting.classList.add('hidden');
+    state.paused = false;
+  });
+  btnToggleSound.addEventListener('click', () => sfx.toggleMute());
 
   // --- Game State ---
   const state = {
     running: false,
+    paused: false,
     ended: false,
     time: 0,
     score: 0,
@@ -232,11 +322,13 @@
       dropThroughTimer: 0,
       hp: 100,
       maxHp: 100,
+      lives: 3,
+      maxLives: 3,
       rage: 0,
+      ammoMode: 1,
       invuln: 0,
       shootCooldown: 0,
       shootAnim: 0,
-      ultTimer: 0,
       ultBurstLeft: 0,
       ultBurstTick: 0,
       safeX: 340,
@@ -270,7 +362,7 @@
       grounded: true,
       hp: 650,
       maxHp: 650,
-      state: 'idle', // idle, chase, windup, atk, jump, dead
+      state: 'idle',
       stateTimer: 1.0,
       atkCooldown: 1.4,
       jumpCooldown: 4.5,
@@ -309,9 +401,24 @@
     }
   }
 
+  function tryLockLandscape() {
+    try {
+      const isTouch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+      if (isTouch && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('landscape').catch(() => {});
+      }
+    } catch (_) {}
+  }
+
   function startGame() {
     sfx.init();
+    tryLockLandscape();
+
     state.running = true;
+    state.paused = false;
     state.ended = false;
     state.time = 0;
     state.score = 0;
@@ -326,14 +433,17 @@
     state.particles = [];
     state.floatingTexts = [];
     state.pickups = [];
+    swapBadge.textContent = '1x';
 
     overlayStart.classList.add('hidden');
+    overlayMenu.classList.add('hidden');
+    overlaySetting.classList.add('hidden');
     overlayEnd.classList.add('hidden');
     hudEl.classList.remove('hidden');
     controlsBarEl.classList.remove('hidden');
     bossHudEl.classList.add('hidden');
 
-    showBanner('MÀN 1: CHỢ NỔI — TIẾN LÊN THUYỀN LỚN!', 2.8);
+    showBanner('MÀN 1: CHỢ NỔI — TIẾN LÊN THUYỀN LỚN!', 2.6);
     updateHUD();
   }
 
@@ -348,25 +458,25 @@
     } else {
       endTag.textContent = 'THẤT BẠI!';
       endTitle.textContent = 'MẠNH ĐÃ GỤC NGÃ!';
-      endDesc.textContent = `Đừng nản chí anh ơi, thử lại phục thù Boss Cá Trê ngay! Điểm: ${state.score}`;
+      endDesc.textContent = `Hết 3 tim rồi anh ơi, thử lại phục thù Boss Cá Trê ngay! Điểm: ${state.score}`;
     }
   }
 
   function updateHUD() {
     const p = state.player;
-    const hpPct = Math.max(0, Math.round((p.hp / p.maxHp) * 100));
+    const hpPct = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100));
     hpFillEl.style.width = hpPct + '%';
-    hpTextEl.textContent = `${Math.max(0, Math.ceil(p.hp))} / ${p.maxHp}`;
 
     const ragePct = Math.min(100, Math.round(p.rage));
     rageFillEl.style.width = ragePct + '%';
-    rageTextEl.textContent = ragePct + '%';
-    ultBadge.textContent = ragePct >= 100 ? 'SẴN SÀNG' : ragePct + '%';
+    ultBadge.textContent = ragePct >= 100 ? 'MAX' : ragePct + '%';
     btnUlt.classList.toggle('ready', ragePct >= 100);
     btnUlt.classList.toggle('locked', ragePct < 100);
 
-    crabCountEl.textContent = state.crabsKilled;
-    scoreTextEl.textContent = state.score;
+    const heartEls = heartsRowEl.children;
+    for (let i = 0; i < heartEls.length; i++) {
+      heartEls[i].classList.toggle('lost', i >= p.lives);
+    }
 
     if (state.boss && state.boss.active) {
       bossHudEl.classList.remove('hidden');
@@ -376,7 +486,7 @@
   }
 
   // --- Physics Helpers ---
-  function resolvePlatforms(entity, prevBottom, dt, ignoreOneWay = false) {
+  function resolvePlatforms(entity, prevBottom, ignoreOneWay = false) {
     entity.grounded = false;
     const left = entity.x - entity.w * 0.42;
     const right = entity.x + entity.w * 0.42;
@@ -405,7 +515,7 @@
     const p = state.player;
     if (p.dead || p.invuln > 0) return;
     p.hp = Math.max(0, p.hp - amount);
-    p.invuln = 1.0;
+    p.invuln = 1.05;
     p.vy = -420;
     p.vx = knockDir * 340;
     state.shake = Math.max(state.shake, 14);
@@ -414,9 +524,16 @@
     spawnParticles(p.x, p.y - p.h * 0.5, '#ef4444', 14, 300);
 
     if (p.hp <= 0) {
-      p.dead = true;
-      p.vx = 0;
-      setTimeout(() => endGame(false), 1100);
+      p.lives--;
+      if (p.lives > 0) {
+        p.hp = p.maxHp;
+        p.invuln = 1.6;
+        addFloatingText(p.x, p.y - p.h - 55, 'MẤT 1 TIM!', '#fbbf24', 28);
+      } else {
+        p.dead = true;
+        p.vx = 0;
+        setTimeout(() => endGame(false), 1100);
+      }
     }
   }
 
@@ -443,6 +560,21 @@
         });
       }
       spawnParticles(muzzleX, muzzleY, '#fbbf24', 14, 280, 100);
+    } else if (p.ammoMode === 3) {
+      sfx.shoot();
+      for (let spread = -1; spread <= 1; spread++) {
+        state.projectiles.push({
+          x: muzzleX,
+          y: muzzleY,
+          vx: dir * 880,
+          vy: spread * 125 - 25,
+          r: 8,
+          dmg: 12,
+          isUlt: false,
+          life: 0.95
+        });
+      }
+      spawnParticles(muzzleX, muzzleY, '#38bdf8', 7, 180, 100);
     } else {
       sfx.shoot();
       state.projectiles.push({
@@ -461,7 +593,7 @@
 
   // --- Update Loop ---
   function update(dt) {
-    if (!state.running) return;
+    if (!state.running || state.paused) return;
     if (state.hitStop > 0) {
       state.hitStop -= dt;
       return;
@@ -477,10 +609,9 @@
     p.scaleY += (1 - p.scaleY) * Math.min(1, dt * 14);
 
     if (!p.dead && !state.ended) {
-      // Horizontal movement
       let move = 0;
-      if (keys.KeyA || keys.ArrowLeft) move -= 1;
-      if (keys.KeyD || keys.ArrowRight) move += 1;
+      if (keys.KeyA || keys.ArrowLeft || touch.left) move -= 1;
+      if (keys.KeyD || keys.ArrowRight || touch.right) move += 1;
 
       const targetVx = move * 520;
       const accel = p.grounded ? 3400 : 2200;
@@ -489,14 +620,12 @@
 
       if (move !== 0) p.facing = move;
 
-      // Drop through one-way platform
       if ((keys.KeyS || keys.ArrowDown) && (keys.Space || keys.KeyW || keys.ArrowUp)) {
         p.dropThroughTimer = 0.22;
         jumpPressedBuffer = 0;
       }
       if (p.dropThroughTimer > 0) p.dropThroughTimer -= dt;
 
-      // Jump & Double Jump with Coyote Time
       if (p.grounded) {
         p.coyoteTimer = 0.11;
         p.jumpsLeft = 2;
@@ -520,16 +649,14 @@
         }
       }
 
-      // Shooting
       if (p.shootCooldown > 0) p.shootCooldown -= dt;
       if (p.shootAnim > 0) p.shootAnim -= dt;
       if (shootPressed && p.shootCooldown <= 0) {
         fireSlingshot(false);
-        p.shootCooldown = 0.24;
+        p.shootCooldown = p.ammoMode === 3 ? 0.34 : 0.24;
       }
       shootPressed = false;
 
-      // Rage Ultimate
       if (ultPressed && p.rage >= 100) {
         p.rage = 0;
         p.ultBurstLeft = 4;
@@ -550,14 +677,13 @@
       if (p.invuln > 0) p.invuln -= dt;
     }
 
-    // Apply gravity & move player
     const prevBottom = p.y;
     const wasGrounded = p.grounded;
     p.vy = Math.min(1300, p.vy + GRAVITY * dt);
     p.x = Math.max(50, Math.min(WORLD_W - 60, p.x + p.vx * dt));
     p.y += p.vy * dt;
 
-    const landedPlat = resolvePlatforms(p, prevBottom, dt, p.dropThroughTimer > 0);
+    const landedPlat = resolvePlatforms(p, prevBottom, p.dropThroughTimer > 0);
     if (landedPlat && !wasGrounded) {
       p.scaleX = 1.18;
       p.scaleY = 0.84;
@@ -568,11 +694,10 @@
       }
     }
 
-    // Water hazard
     if (p.y > WATER_Y + 45 && !p.dead) {
       sfx.splash();
       spawnParticles(p.x, WATER_Y, '#7dd3fc', 18, 360, 700);
-      damagePlayer(20, 0);
+      damagePlayer(25, 0);
       if (!p.dead) {
         p.x = p.safeX;
         p.y = p.safeY - 40;
@@ -581,7 +706,6 @@
       }
     }
 
-    // Trigger Boss Arena on Big Boat
     const boss = state.boss;
     if (!boss.active && !boss.dead && p.x > 5050) {
       boss.active = true;
@@ -590,7 +714,6 @@
       showBanner('⚠️ BOSS XUẤT HIỆN: CÁ TRÊ KHỔNG LỒ! ⚠️', 2.6);
     }
 
-    // Update Crabs
     for (const c of state.crabs) {
       if (c.dead) {
         c.deathTimer += dt;
@@ -622,13 +745,11 @@
         }
       }
 
-      // Contact damage
       if (!p.dead && rectsOverlap(p.x - 32, p.y - p.h * 0.85, 64, p.h * 0.8, c.x - 48, c.y - c.h * 0.85, 96, c.h * 0.85)) {
         damagePlayer(14, p.x >= c.x ? 1 : -1);
       }
     }
 
-    // Update Boss Cá Trê
     if (boss.active && !boss.dead) {
       boss.animTime += dt;
       if (boss.flash > 0) boss.flash -= dt;
@@ -668,7 +789,6 @@
         if (!boss.didShootWave && boss.stateTimer < 0.35) {
           boss.didShootWave = true;
           sfx.shoot();
-          // River shockwave projectile
           state.enemyProjectiles.push({
             x: boss.x + boss.facing * 110,
             y: boss.y - 75,
@@ -681,8 +801,6 @@
           spawnParticles(boss.x + boss.facing * 110, boss.y - 75, '#4ade80', 12, 240);
         }
         if (boss.stateTimer <= 0) boss.state = 'chase';
-      } else if (boss.state === 'jump') {
-        // Gravity handles air arc; slam on landing
       }
 
       const bPrevBottom = boss.y;
@@ -698,7 +816,6 @@
           state.shake = 20;
           sfx.hit();
           spawnParticles(boss.x, boss.y, '#86efac', 22, 420, 500);
-          // Send two low splash waves left & right
           for (const dir of [-1, 1]) {
             state.enemyProjectiles.push({
               x: boss.x + dir * 60,
@@ -723,7 +840,6 @@
       boss.deathTimer += dt;
     }
 
-    // Update Player Projectiles
     for (let i = state.projectiles.length - 1; i >= 0; i--) {
       const pr = state.projectiles[i];
       pr.life -= dt;
@@ -732,7 +848,6 @@
       pr.y += pr.vy * dt;
 
       let hit = false;
-      // Check crabs
       for (const c of state.crabs) {
         if (c.dead) continue;
         if (rectsOverlap(pr.x - pr.r, pr.y - pr.r, pr.r * 2, pr.r * 2, c.x - 55, c.y - c.h, 110, c.h)) {
@@ -740,7 +855,7 @@
           c.flash = 0.12;
           hit = true;
           sfx.hit();
-          p.rage = Math.min(100, p.rage + (pr.isUlt ? 0 : 14));
+          p.rage = Math.min(100, p.rage + (pr.isUlt ? 0 : 12));
           addFloatingText(c.x, c.y - c.h - 10, `-${pr.dmg}`, pr.isUlt ? '#fbbf24' : '#fff', pr.isUlt ? 32 : 24);
           spawnParticles(pr.x, pr.y, pr.isUlt ? '#f59e0b' : '#fde047', 10, 260);
           if (c.hp <= 0) {
@@ -755,14 +870,13 @@
         }
       }
 
-      // Check Boss
       if (!hit && boss.active && !boss.dead) {
         if (rectsOverlap(pr.x - pr.r, pr.y - pr.r, pr.r * 2, pr.r * 2, boss.x - 95, boss.y - boss.h, 190, boss.h)) {
           boss.hp -= pr.dmg;
           boss.flash = 0.1;
           hit = true;
           sfx.hit();
-          p.rage = Math.min(100, p.rage + (pr.isUlt ? 0 : 10));
+          p.rage = Math.min(100, p.rage + (pr.isUlt ? 0 : 8));
           state.score += 25;
           addFloatingText(pr.x, pr.y - 30, `-${pr.dmg}`, pr.isUlt ? '#fbbf24' : '#fca5a5', pr.isUlt ? 34 : 24);
           spawnParticles(pr.x, pr.y, pr.isUlt ? '#fbbf24' : '#4ade80', 10, 280);
@@ -784,7 +898,6 @@
       }
     }
 
-    // Update Enemy Projectiles
     for (let i = state.enemyProjectiles.length - 1; i >= 0; i--) {
       const ep = state.enemyProjectiles[i];
       ep.life -= dt;
@@ -798,7 +911,6 @@
       if (ep.life <= 0) state.enemyProjectiles.splice(i, 1);
     }
 
-    // Update Pickups (Healing orbs dropped by crabs)
     for (let i = state.pickups.length - 1; i >= 0; i--) {
       const pk = state.pickups[i];
       pk.life -= dt;
@@ -821,7 +933,6 @@
       if (pk.life <= 0) state.pickups.splice(i, 1);
     }
 
-    // Update Particles & Floating Texts
     for (let i = state.particles.length - 1; i >= 0; i--) {
       const pt = state.particles[i];
       pt.life -= dt;
@@ -837,7 +948,6 @@
       if (ft.life <= 0) state.floatingTexts.splice(i, 1);
     }
 
-    // Smooth Camera Follow
     const viewW = canvas.width / state.cam.zoom;
     const viewH = canvas.height / state.cam.zoom;
     const lookAhead = p.facing * 150;
@@ -869,8 +979,7 @@
     const H = canvas.height;
     ctx.clearRect(0, 0, W, H);
 
-    // Responsive zoom so ~1020 world units of height fit nicely
-    state.cam.zoom = Math.max(0.48, Math.min(0.95, H / 1020));
+    state.cam.zoom = Math.max(0.45, Math.min(0.95, H / 1020));
     const zoom = state.cam.zoom;
 
     const shakeX = state.shake > 0 ? (Math.random() - 0.5) * state.shake * 2 : 0;
@@ -880,18 +989,15 @@
     ctx.scale(zoom, zoom);
     ctx.translate(-state.cam.x + shakeX, -state.cam.y + shakeY);
 
-    // 1. Sky & River Backdrop (stretched horizontally across visible world)
     if (assets.skyWater) {
       ctx.drawImage(assets.skyWater, state.cam.x - 40, 0, (W / zoom) + 80, WORLD_H);
     }
 
-    // 2. Parallax Bridge (0.38x)
     if (assets.bridge) {
-      const px = state.cam.x * 0.62; // shifts slower than camera
+      const px = state.cam.x * 0.62;
       ctx.drawImage(assets.bridge, px, 263);
     }
 
-    // 3. Parallax Small Boats bobbing in mid-river (0.72x)
     if (assets.smallBoat) {
       const boatOffsets = [1320, 2450, 3620, 5200];
       for (let i = 0; i < boatOffsets.length; i++) {
@@ -901,18 +1007,12 @@
       }
     }
 
-    // 4. Huts at start (1:1 world space, right behind start pier)
-    if (assets.huts) {
-      ctx.drawImage(assets.huts, 0, 0);
-    }
-
-    // 5. Playable Terrain Layers
+    if (assets.huts) ctx.drawImage(assets.huts, 0, 0);
     if (assets.startBack) ctx.drawImage(assets.startBack, 0, 696);
     if (assets.block2) ctx.drawImage(assets.block2, 1736, 844);
     if (assets.block3) ctx.drawImage(assets.block3, 2668, 872);
     if (assets.bigBoat) ctx.drawImage(assets.bigBoat, 4064, 637);
 
-    // 6. Pickups
     for (const pk of state.pickups) {
       const pulse = 1 + Math.sin(state.time * 7) * 0.12;
       ctx.save();
@@ -933,7 +1033,6 @@
       ctx.restore();
     }
 
-    // 7. Crabs
     for (const c of state.crabs) {
       if (c.dead && c.deathTimer > 0.7) continue;
       const alpha = c.dead ? Math.max(0, 1 - c.deathTimer / 0.7) : 1;
@@ -950,7 +1049,6 @@
       }
     }
 
-    // 8. Boss Cá Trê
     const boss = state.boss;
     if (boss && (boss.active || boss.x - state.cam.x < W / zoom + 200)) {
       let bImg = assets.bossIdle;
@@ -976,7 +1074,6 @@
       drawSpriteBottomCenter(bImg, boss.x, boss.y, bH, boss.facing, bBob, 0, 1, 1, bAlpha);
     }
 
-    // 9. Player (Mạnh)
     const p = state.player;
     if (p) {
       const blink = p.invuln > 0 && Math.floor(p.invuln * 18) % 2 === 0;
@@ -1010,12 +1107,8 @@
       }
     }
 
-    // 10. Front Railing Overlay (drawn AFTER Mạnh so Mạnh passes behind!)
-    if (assets.startFront) {
-      ctx.drawImage(assets.startFront, 0, 696);
-    }
+    if (assets.startFront) ctx.drawImage(assets.startFront, 0, 696);
 
-    // 11. Projectiles
     for (const pr of state.projectiles) {
       ctx.save();
       ctx.fillStyle = pr.isUlt ? '#fbbf24' : '#fef08a';
@@ -1041,7 +1134,6 @@
       ctx.restore();
     }
 
-    // 12. Particles
     for (const pt of state.particles) {
       ctx.save();
       ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
@@ -1052,7 +1144,6 @@
       ctx.restore();
     }
 
-    // 13. Floating Damage / Score Text
     for (const ft of state.floatingTexts) {
       ctx.save();
       ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
@@ -1068,25 +1159,24 @@
 
     ctx.restore();
 
-    // Screen-space Banner
     if (state.bannerTimer > 0 && state.bannerText) {
       ctx.save();
       ctx.globalAlpha = Math.min(1, state.bannerTimer * 1.8);
       ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
-      const bw = Math.min(W - 40, 560);
+      const bw = Math.min(W - 40, 520);
       const bx = (W - bw) / 2;
       const by = H * 0.2;
       ctx.beginPath();
-      ctx.roundRect(bx, by, bw, 48, 14);
+      ctx.roundRect(bx, by, bw, 46, 14);
       ctx.fill();
       ctx.strokeStyle = '#fbbf24';
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.fillStyle = '#fef08a';
-      ctx.font = '800 18px "Segoe UI", sans-serif';
+      ctx.font = '800 16px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(state.bannerText, W / 2, by + 24);
+      ctx.fillText(state.bannerText, W / 2, by + 23);
       ctx.restore();
     }
   }
