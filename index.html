@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mạnh Phiêu Lưu Ký — Map Chợ Nổi</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="player-badge">
+          <div class="avatar-ring">
+            <img src="assets/sprites/manh_idle.png" alt="Mạnh" />
+          </div>
+          <div class="bars">
+            <div class="bar-row">
+              <span class="bar-label">MẠNH</span>
+              <span id="hp-text" class="bar-value">100 / 100</span>
+            </div>
+            <div class="bar-track hp-track">
+              <div id="hp-fill" class="bar-fill hp-fill"></div>
+            </div>
+            <div class="bar-row">
+              <span class="bar-label rage-label">NỘ</span>
+              <span id="rage-text" class="bar-value">0%</span>
+            </div>
+            <div class="bar-track rage-track">
+              <div id="rage-fill" class="bar-fill rage-fill"></div>
+            </div>
+          </div>
+        </div>
+        <div class="stats-pill">
+          <span>🦀 Cua hạ: <strong id="crab-count">0</strong></span>
+          <span>⭐ Điểm: <strong id="score-text">0</strong></span>
+        </div>
+      </div>
+
+      <!-- Boss HP Bar -->
+      <div id="boss-hud" class="boss-hud hidden">
+        <div class="boss-name">🐟 BOSS: CÁ TRÊ KHỔNG LỒ</div>
+        <div class="boss-bar-track">
+          <div id="boss-hp-fill" class="boss-hp-fill"></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-music" class="icon-btn" title="Bật/Tắt âm thanh (M)">
+          <img src="assets/ui/btn_music.png" alt="Âm thanh" />
+        </button>
+        <button id="btn-restart-hud" class="icon-btn" title="Chơi lại (R)">
+          <img src="assets/ui/btn_again.png" alt="Chơi lại" />
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Action / Control Hints -->
+    <div id="controls-bar" class="hidden">
+      <div class="key-hints">
+        <span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Di chuyển</span>
+        <span><kbd>W</kbd> / <kbd>Space</kbd> Nhảy (x2)</span>
+        <span><kbd>S</kbd>+<kbd>Space</kbd> Tụt xuống</span>
+        <span><kbd>J</kbd> / <kbd>Click</kbd> Bắn ná</span>
+        <span><kbd>K</kbd> Chiêu Nộ</span>
+      </div>
+      <div class="action-buttons">
+        <button id="btn-atk" class="action-btn" title="Bắn ná (J)">
+          <img src="assets/ui/btn_atk.png" alt="Bắn" />
+        </button>
+        <button id="btn-ult" class="action-btn ult-btn locked" title="Chiêu Nộ (K)">
+          <img src="assets/ui/btn_ult.png" alt="Chiêu Nộ" />
+          <span id="ult-badge" class="ult-badge">0%</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Start / Loading Overlay -->
+    <div id="overlay-start" class="overlay">
+      <div class="modal-card">
+        <div class="tag">DEMO WEB 2D PLATFORMER</div>
+        <h1>MẠNH PHIÊU LƯU KÝ</h1>
+        <p class="subtitle">Màn 1: <strong>Chợ Nổi Miền Tây</strong> — Đánh bại đàn Cua Càng &amp; Boss Cá Trê!</p>
+        <div id="loading-box">
+          <div class="loading-track"><div id="loading-fill" class="loading-fill"></div></div>
+          <div id="loading-text">Đang tải đồ họa... 0%</div>
+        </div>
+        <button id="btn-play" class="play-btn hidden">BẮT ĐẦU CHƠI ▶</button>
+      </div>
+    </div>
+
+    <!-- End (Win / Lose) Overlay -->
+    <div id="overlay-end" class="overlay hidden">
+      <div class="modal-card">
+        <div id="end-tag" class="tag">CHIẾN THẮNG!</div>
+        <h2 id="end-title">HẠ GỤC BOSS CÁ TRÊ!</h2>
+        <p id="end-desc" class="subtitle"></p>
+        <button id="btn-play-again" class="play-btn">
+          <img src="assets/ui/btn_again.png" alt="" class="btn-inline-icon" />
+          CHƠI LẠI
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
